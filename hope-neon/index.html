@@ -6,9 +6,6 @@
 <title>Hope – Neon 3D</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: sans-serif; }
-  #ui { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
-  button { background: #111; color: #eee; border: 1px solid #333; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
-  button:hover { border-color: #0f0; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -18,10 +15,6 @@
 </script>
 </head>
 <body>
-<div id="ui">
-  <button id="glb">Download GLB</button>
-  <button id="stl">Download STL</button>
-</div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -29,8 +22,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -160,16 +151,6 @@ addEventListener('resize', () => {
   composer.setSize(innerWidth, innerHeight);
 });
 
-function download(data, name, type) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([data], { type }));
-  a.download = name;
-  a.click();
-}
-document.getElementById('glb').onclick = () =>
-  new GLTFExporter().parse(sign, r => download(r, 'hope-neon.glb', 'model/gltf-binary'), console.error, { binary: true });
-document.getElementById('stl').onclick = () =>
-  download(new STLExporter().parse(sign, { binary: true }), 'hope-neon.stl', 'model/stl');
 </script>
 </body>
 </html>
