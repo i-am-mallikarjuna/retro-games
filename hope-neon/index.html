@@ -48,6 +48,21 @@ controls.enableDamping = true;
 controls.target.set(-2, 0.6, 0);
 camera.position.x = -2;
 
+// Distance at which the whole sign (~10 units wide) fits the screen width, e.g. on portrait phones
+function fitDistance() {
+  const hFov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+  return Math.max(12, 6.3 / Math.tan(hFov / 2));
+}
+function applyZoomLimits() {
+  const d = fitDistance();
+  controls.minDistance = 3;
+  controls.maxDistance = d * 2.5;
+  camera.far = controls.maxDistance + 20;
+  camera.updateProjectionMatrix();
+  return d;
+}
+camera.position.z = applyZoomLimits();
+
 // Stroke paths (x, y, z); z is nudged where strokes cross so tubes don't clip.
 const P = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -116,25 +131,12 @@ neonTube(heartbeat, 0xff1a1a);
 neonTube(hope, 0x22ff22);
 neonTube(heart, 0xff22ff);
 
-// Clear acrylic backing plate, so the sign reads from both sides
-const plate = new THREE.Mesh(
-  new THREE.BoxGeometry(10.4, 4.8, 0.08),
-  new THREE.MeshLambertMaterial({ color: 0x223344, transparent: true, opacity: 0.12, depthWrite: false })
-);
-plate.position.set(-2.2, 0.7, -0.35);
-sign.add(plate);
-
 scene.add(sign);
 scene.add(new THREE.AmbientLight(0xffffff, 0.15));
-[[0xff1a1a, -5], [0x22ff22, -1.5], [0xff22ff, 2]].forEach(([c, x]) => {
-  const l = new THREE.PointLight(c, 1.2, 3);
-  l.position.set(x, 0.8, 0.6);
-  scene.add(l);
-});
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.35, 0.2));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.0, 0.4));
 composer.addPass(new OutputPass());
 
 const clock = new THREE.Clock();
@@ -153,7 +155,7 @@ animate();
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  applyZoomLimits();
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
 });
