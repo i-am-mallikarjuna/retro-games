@@ -116,10 +116,10 @@ neonTube(heartbeat, 0xff1a1a);
 neonTube(hope, 0x22ff22);
 neonTube(heart, 0xff22ff);
 
-// Dark acrylic backing plate, like a real neon sign
+// Clear acrylic backing plate, so the sign reads from both sides
 const plate = new THREE.Mesh(
   new THREE.BoxGeometry(10.4, 4.8, 0.08),
-  new THREE.MeshLambertMaterial({ color: 0x050505 })
+  new THREE.MeshLambertMaterial({ color: 0x223344, transparent: true, opacity: 0.12, depthWrite: false })
 );
 plate.position.set(-2.2, 0.7, -0.35);
 sign.add(plate);
