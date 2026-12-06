@@ -36,6 +36,9 @@ camera.position.set(0, 0.6, 12);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+// One finger/mouse drag turns the sign itself (below); OrbitControls only handles zoom
+controls.enableRotate = false;
+controls.enablePan = false;
 controls.target.set(-2, 0.6, 0);
 camera.position.x = -2;
 
@@ -47,7 +50,7 @@ function fitDistance() {
 function applyZoomLimits() {
   const d = fitDistance();
   controls.minDistance = 3;
-  controls.maxDistance = d * 2.5;
+  controls.maxDistance = d * 5;
   camera.far = controls.maxDistance + 20;
   camera.updateProjectionMatrix();
   return d;
@@ -122,7 +125,35 @@ neonTube(heartbeat, 0xff1a1a);
 neonTube(hope, 0x22ff22);
 neonTube(heart, 0xff22ff);
 
-scene.add(sign);
+// Pivot at the sign's centre so it turns in place
+const center = new THREE.Box3().setFromObject(sign).getCenter(new THREE.Vector3());
+const pivot = new THREE.Group();
+pivot.position.copy(center);
+sign.position.copy(center).negate();
+pivot.add(sign);
+scene.add(pivot);
+controls.target.copy(center);
+camera.position.x = center.x;
+camera.position.y = center.y;
+
+// Rotate about screen axes so the sign always follows the finger, whichever way it's facing
+const pointers = new Map();
+const axisY = new THREE.Vector3(0, 1, 0), axisX = new THREE.Vector3(1, 0, 0);
+const turn = new THREE.Quaternion();
+const el = renderer.domElement;
+el.addEventListener('pointerdown', e => pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }));
+el.addEventListener('pointermove', e => {
+  const last = pointers.get(e.pointerId);
+  if (!last) return;
+  const dx = e.clientX - last.x, dy = e.clientY - last.y;
+  last.x = e.clientX; last.y = e.clientY;
+  if (pointers.size !== 1) return; // two fingers = pinch zoom
+  const speed = (Math.PI * 1.5) / Math.min(innerWidth, innerHeight);
+  pivot.quaternion.premultiply(turn.setFromAxisAngle(axisY, dx * speed));
+  pivot.quaternion.premultiply(turn.setFromAxisAngle(axisX, dy * speed));
+});
+for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
+  el.addEventListener(type, e => pointers.delete(e.pointerId));
 scene.add(new THREE.AmbientLight(0xffffff, 0.15));
 
 const composer = new EffectComposer(renderer);
@@ -130,12 +161,8 @@ composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.0, 0.4));
 composer.addPass(new OutputPass());
 
-const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
-  const t = clock.getElapsedTime();
-  sign.rotation.y = Math.sin(t * 0.4) * 0.25;
-  sign.position.y = Math.sin(t * 0.8) * 0.08;
   // subtle neon flicker
   const flicker = Math.random() > 0.985 ? 0.6 : 1;
   tubes.forEach(m => (m.emissiveIntensity = 1.4 * flicker));
